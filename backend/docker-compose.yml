@@ -28,4 +28,4 @@ services:
       TENANT_DEFAULT_SCHEMA: ${TENANT_DEFAULT_SCHEMA:-public}
       DDL_AUTO: ${DDL_AUTO:-update}
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${APP_PORT:-8080}"
