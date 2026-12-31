@@ -14,7 +14,7 @@ Multi-tenant form builder & management system. Spring Boot 4 + Kotlin + PostgreS
 # then run the app locally
 ./mvnw spring-boot:run                          # http://localhost:8080
 
-# or as a container (reads the same env vars)
+# or as a container (reads backend/.env automatically — copy .env.example to .env first)
 docker compose up --build
 ```
 
