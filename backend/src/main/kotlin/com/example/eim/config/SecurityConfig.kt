@@ -72,12 +72,18 @@ class SecurityConfig(private val tenantContext: TenantContext) {
 	fun tenantFilter(): TenantFilter = TenantFilter(tenantContext)
 
 	@Bean
-	fun corsConfigurationSource(): CorsConfigurationSource {
+	fun corsConfigurationSource(
+		@Value("\${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://localhost:8080}")
+		allowedOrigins: String,
+	): CorsConfigurationSource {
+		val origins = allowedOrigins.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 		val config = CorsConfiguration().apply {
-			allowedOriginPatterns = listOf("*")
+			allowedOriginPatterns = origins
 			allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
 			allowedHeaders = listOf("*")
 			allowCredentials = true
+			exposedHeaders = listOf("Authorization", "Content-Disposition")
+			maxAge = 3600
 		}
 		return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
 	}

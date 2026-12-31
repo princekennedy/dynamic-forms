@@ -115,6 +115,7 @@ curl localhost:8080/api/files/1/download -H "Authorization: Bearer <token>" -o d
 | `JWT_ACCESS_TOKEN_MINUTES` | 60 | token TTL |
 | `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` / `MINIO_SECURE` | localhost:9000 / minioadmin | object storage |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` / `MAIL_ENABLED` | localhost:1025 / noreply@eim.local / true | SMTP email |
+| `CORS_ALLOWED_ORIGINS` | localhost:3000,5173,8080 | comma-separated allowed origins (patterns supported) |
 | `TENANT_SCHEMA_PREFIX` / `TENANT_DEFAULT_SCHEMA` | `tenant_` / `public` | schema naming |
 | `DDL_AUTO` | `update` | Hibernate DDL mode |
 
