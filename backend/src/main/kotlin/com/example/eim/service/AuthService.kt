@@ -1,5 +1,6 @@
 package com.example.eim.service
 
+import com.example.eim.model.public.OtpPurpose
 import com.example.eim.model.public.User
 import com.example.eim.model.public.UserTenant
 import com.example.eim.repo.UserRepository
@@ -31,6 +32,31 @@ data class LoginRequest(
 	@field:NotBlank val password: String,
 )
 
+data class LoginResponse(
+	val accessToken: String? = null,
+	val tokenType: String = "Bearer",
+	val requiresTwoFactor: Boolean = false,
+	val userId: Long? = null,
+	val name: String? = null,
+	val email: String? = null,
+	val tenantId: Long? = null,
+)
+
+data class OtpRequest(
+	@field:NotBlank @field:Email val email: String,
+)
+
+data class ResetPasswordRequest(
+	@field:NotBlank @field:Email val email: String,
+	@field:NotBlank val otp: String,
+	@field:NotBlank val newPassword: String,
+)
+
+data class TwoFactorLoginRequest(
+	@field:NotBlank @field:Email val email: String,
+	@field:NotBlank val otp: String,
+)
+
 data class AuthResponse(
 	val accessToken: String,
 	val tokenType: String = "Bearer",
@@ -47,6 +73,8 @@ class AuthService(
 	private val tenantService: TenantService,
 	private val jwtEncoder: JwtEncoder,
 	private val passwordEncoder: PasswordEncoder,
+	private val emailService: EmailService,
+	private val otpService: OtpService,
 	@org.springframework.beans.factory.annotation.Value("\${app.jwt.access-token-minutes:60}")
 	private val accessTokenMinutes: Long,
 ) {
@@ -71,16 +99,76 @@ class AuthService(
 			user.activeTenantId = tenant.id
 			users.save(user)
 		}
+		emailService.sendWelcome(user.email, user.name)
 		return issueToken(user)
 	}
 
-	fun login(request: LoginRequest): AuthResponse {
+	fun login(request: LoginRequest): LoginResponse {
 		val user = users.findByEmail(request.email)
 			?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials")
 		if (!user.active || !passwordEncoder.matches(request.password, user.passwordHash)) {
 			throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials")
 		}
+		if (user.twoFactorConfirmedAt != null) {
+			otpService.issue(user.email, OtpPurpose.TWO_FACTOR_LOGIN)
+			return LoginResponse(requiresTwoFactor = true, email = user.email)
+		}
+		return issueToken(user).toLoginResponse()
+	}
+
+	fun loginTwoFactor(request: TwoFactorLoginRequest): AuthResponse {
+		val user = users.findByEmail(request.email)
+			?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials")
+		if (user.twoFactorConfirmedAt == null) {
+			throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Two-factor is not enabled for this account")
+		}
+		otpService.verify(user.email, OtpPurpose.TWO_FACTOR_LOGIN, request.otp)
 		return issueToken(user)
+	}
+
+	@Transactional
+	fun forgotPassword(request: OtpRequest) {
+		// Always succeed silently to avoid account enumeration
+		users.findByEmail(request.email)?.let {
+			otpService.issue(it.email, OtpPurpose.FORGOT_PASSWORD)
+		}
+	}
+
+	@Transactional
+	fun resetPassword(request: ResetPasswordRequest) {
+		val user = users.findByEmail(request.email)
+			?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code")
+		otpService.verify(user.email, OtpPurpose.FORGOT_PASSWORD, request.otp)
+		user.passwordHash = passwordEncoder.encode(request.newPassword) ?: ""
+		user.twoFactorRecoveryCodes = null
+		users.save(user)
+		emailService.sendPasswordResetConfirm(user.email)
+	}
+
+	@Transactional
+	fun twoFactorSetup(userId: Long) {
+		val user = users.findById(userId)
+			.orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "User not found") }
+		otpService.issue(user.email, OtpPurpose.TWO_FACTOR_SETUP)
+	}
+
+	@Transactional
+	fun twoFactorConfirm(userId: Long, otp: String) {
+		val user = users.findById(userId)
+			.orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "User not found") }
+		otpService.verify(user.email, OtpPurpose.TWO_FACTOR_SETUP, otp)
+		user.twoFactorConfirmedAt = Instant.now()
+		users.save(user)
+	}
+
+	@Transactional
+	fun twoFactorDisable(userId: Long) {
+		val user = users.findById(userId)
+			.orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "User not found") }
+		user.twoFactorConfirmedAt = null
+		user.twoFactorSecret = null
+		user.twoFactorRecoveryCodes = null
+		users.save(user)
 	}
 
 	@Transactional
@@ -115,4 +203,13 @@ class AuthService(
 			tenantId = user.activeTenantId,
 		)
 	}
+
+	private fun AuthResponse.toLoginResponse() = LoginResponse(
+		accessToken = accessToken,
+		tokenType = tokenType,
+		userId = userId,
+		name = name,
+		email = email,
+		tenantId = tenantId,
+	)
 }

@@ -55,10 +55,18 @@ JWT (HS256, symmetric secret via `JWT_SECRET`).
 
 | Endpoint | Description |
 |---|---|
-| `POST /api/auth/register` | `{name, email, password, tenantName?}` — `tenantName` provisions a tenant + schema |
-| `POST /api/auth/login` | `{email, password}` → `{accessToken, userId, name, email, tenantId}` |
+| `POST /api/auth/register` | `{name, email, password, tenantName?}` — `tenantName` provisions a tenant + schema; sends welcome email |
+| `POST /api/auth/login` | `{email, password}` → token, or `{requiresTwoFactor: true}` when 2FA is on |
+| `POST /api/auth/login/2fa` | `{email, otp}` → token (second step of 2FA login) |
+| `POST /api/auth/forgot-password` | `{email}` → emails a 6-digit OTP (always 202, no enumeration) |
+| `POST /api/auth/reset-password` | `{email, otp, newPassword}` → resets password |
+| `POST /api/auth/2fa/setup` | (auth) emails an OTP to enable 2FA |
+| `POST /api/auth/2fa/confirm?otp=` | (auth) verifies OTP, enables 2FA |
+| `POST /api/auth/2fa/disable` | (auth) disables 2FA |
 | `POST /api/auth/switch-tenant?tenantId=` | new token scoped to another tenant |
 | `GET /api/auth/me` | current JWT claims |
+
+**Email OTP**: 6-digit codes, 10-minute TTL, single-use, max 5 attempts (stored in `otp` table). SMTP configured via `MAIL_*` env vars — defaults target a local Mailpit/MailHog on `:1025`; set `MAIL_ENABLED=false` to log-and-skip in dev.
 
 All `/api/**` endpoints except `/api/auth/**` require `Authorization: Bearer <token>`.
 
@@ -106,6 +114,7 @@ curl localhost:8080/api/files/1/download -H "Authorization: Bearer <token>" -o d
 | `JWT_SECRET` | change-me… | HS256 signing key (≥32 chars) |
 | `JWT_ACCESS_TOKEN_MINUTES` | 60 | token TTL |
 | `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` / `MINIO_SECURE` | localhost:9000 / minioadmin | object storage |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` / `MAIL_ENABLED` | localhost:1025 / noreply@eim.local / true | SMTP email |
 | `TENANT_SCHEMA_PREFIX` / `TENANT_DEFAULT_SCHEMA` | `tenant_` / `public` | schema naming |
 | `DDL_AUTO` | `update` | Hibernate DDL mode |
 

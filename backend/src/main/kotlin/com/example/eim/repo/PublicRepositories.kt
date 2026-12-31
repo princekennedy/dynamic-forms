@@ -1,6 +1,8 @@
 package com.example.eim.repo
 
 import com.example.eim.model.public.LandlordTenant
+import com.example.eim.model.public.Otp
+import com.example.eim.model.public.OtpPurpose
 import com.example.eim.model.public.User
 import com.example.eim.model.public.UserTenant
 import org.springframework.data.jpa.repository.JpaRepository
@@ -21,4 +23,12 @@ interface UserTenantRepository : JpaRepository<UserTenant, Long> {
 @Repository
 interface LandlordTenantRepository : JpaRepository<LandlordTenant, Long> {
 	fun findByDomain(domain: String): LandlordTenant?
+}
+
+@Repository
+interface OtpRepository : JpaRepository<Otp, Long> {
+	fun findTopByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+		email: String,
+		purpose: OtpPurpose,
+	): Otp?
 }
