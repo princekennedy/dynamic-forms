@@ -93,7 +93,7 @@ class AuthService(
 			val tenant = tenantService.create(tenantName, null)
 			userTenants.save(UserTenant().apply {
 				userId = user.id!!
-				tenantRefId = tenant.id!!
+				tenantId = tenant.id
 				isDefault = true
 			})
 			user.activeTenantId = tenant.id
@@ -175,9 +175,9 @@ class AuthService(
 	fun switchTenant(userId: Long, tenantId: Long): AuthResponse {
 		val user = users.findById(userId)
 			.orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "User not found") }
-		val membership = userTenants.findByUserIdAndTenantRefId(userId, tenantId)
+		val membership = userTenants.findByUserIdAndTenantId(userId, tenantId)
 			?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "User is not a member of this tenant")
-		user.activeTenantId = membership.tenantRefId
+		user.activeTenantId = membership.tenantId
 		return issueToken(users.save(user))
 	}
 

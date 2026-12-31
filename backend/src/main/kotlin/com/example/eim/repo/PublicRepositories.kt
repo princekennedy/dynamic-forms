@@ -17,7 +17,7 @@ interface UserRepository : JpaRepository<User, Long> {
 @Repository
 interface UserTenantRepository : JpaRepository<UserTenant, Long> {
 	fun findByUserId(userId: Long): List<UserTenant>
-	fun findByUserIdAndTenantRefId(userId: Long, tenantRefId: Long): UserTenant?
+	fun findByUserIdAndTenantId(userId: Long, tenantId: Long): UserTenant?
 }
 
 @Repository

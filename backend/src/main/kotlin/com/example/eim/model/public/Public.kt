@@ -51,9 +51,7 @@ class UserTenant : BaseEntity() {
 	@Column(name = "user_id", nullable = false)
 	var userId: Long = 0
 
-	@Column(name = "tenant_id", nullable = false)
-	var tenantRefId: Long = 0
-
+	/** Membership tenant — mapped to `tenant_id` via [BaseEntity.tenantId]. */
 	@Column(name = "is_default")
 	var isDefault: Boolean = false
 }

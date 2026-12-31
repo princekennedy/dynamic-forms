@@ -33,6 +33,7 @@ class TenantFilter(private val tenantContext: TenantContext) : OncePerRequestFil
 		request.getHeader("X-Tenant-Id")?.toLongOrNull()?.let { return it }
 		val auth = SecurityContextHolder.getContext().authentication
 		val jwt = auth?.principal as? Jwt ?: return null
-		return jwt.getClaim<Long>("tid") ?: jwt.getClaim<String>("tid")?.toLongOrNull()
+		// JWT numeric claims deserialize as Int/Long depending on magnitude — normalize via string
+		return jwt.getClaim<Any>("tid")?.toString()?.toLongOrNull()
 	}
 }
